@@ -31,11 +31,18 @@ export function Desembaraco() {
   const baseProcessos = getProcessosDesembaraco()
   const [filtroResumo, setFiltroResumo] = useState<FiltroResumoPagina>('todos')
   const [plantaFiltro, setPlantaFiltro] = useState('')
+  const [modalFiltro, setModalFiltro] = useState('')
+  const [situacaoFiltro, setSituacaoFiltro] = useState('')
   const [etapaSelecionada, setEtapaSelecionada] = useState<number | null>(null)
 
-  function handleMudarFiltro(filtro: FiltroResumoPagina, plantaNome?: string) {
+  function handleMudarFiltro(
+    filtro: FiltroResumoPagina,
+    valor?: { planta?: string; modal?: string; situacao?: string },
+  ) {
     setFiltroResumo(filtro)
-    setPlantaFiltro(filtro === 'planta_principal' && plantaNome ? plantaNome : '')
+    setPlantaFiltro(filtro === 'planta_principal' && valor?.planta ? valor.planta : '')
+    setModalFiltro(filtro === 'modal' && valor?.modal ? valor.modal : '')
+    setSituacaoFiltro(filtro === 'situacao' && valor?.situacao ? valor.situacao : '')
   }
 
   const paineis = useMemo(() => {
@@ -138,6 +145,8 @@ export function Desembaraco() {
           configuracao={painel.configuracao}
           modoExterno={modoExterno}
           plantaExterna={plantaFiltro}
+          modalExterno={modalFiltro}
+          situacaoExterna={situacaoFiltro}
         />
       ))}
     </div>

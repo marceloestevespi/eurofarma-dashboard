@@ -30,10 +30,17 @@ export function Logistica() {
   const baseProcessos = getProcessosLogistica()
   const [filtroResumo, setFiltroResumo] = useState<FiltroResumoPagina>('todos')
   const [plantaFiltro, setPlantaFiltro] = useState('')
+  const [modalFiltro, setModalFiltro] = useState('')
+  const [situacaoFiltro, setSituacaoFiltro] = useState('')
 
-  function handleMudarFiltro(filtro: FiltroResumoPagina, plantaNome?: string) {
+  function handleMudarFiltro(
+    filtro: FiltroResumoPagina,
+    valor?: { planta?: string; modal?: string; situacao?: string },
+  ) {
     setFiltroResumo(filtro)
-    setPlantaFiltro(filtro === 'planta_principal' && plantaNome ? plantaNome : '')
+    setPlantaFiltro(filtro === 'planta_principal' && valor?.planta ? valor.planta : '')
+    setModalFiltro(filtro === 'modal' && valor?.modal ? valor.modal : '')
+    setSituacaoFiltro(filtro === 'situacao' && valor?.situacao ? valor.situacao : '')
   }
 
   const paineis = useMemo(() => {
@@ -113,6 +120,8 @@ export function Logistica() {
           configuracao={painel.configuracao}
           modoExterno={modoExterno}
           plantaExterna={plantaFiltro}
+          modalExterno={modalFiltro}
+          situacaoExterna={situacaoFiltro}
         />
       ))}
     </div>

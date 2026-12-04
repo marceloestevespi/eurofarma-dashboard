@@ -169,43 +169,59 @@ function Home({ onMudarPagina }: HomeProps) {
             etapas aduaneiras, devolução de containers e vencimento de armazenagem.
           </p>
 
-          {/* Resumo ao vivo da Torre de Controle */}
+          {/* Resumo ao vivo da Torre de Controle (clicável) */}
           <div className="grid max-w-2xl grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => onMudarPagina?.('Desembaraço')}
+              className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20"
+            >
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-200">
                 <Layers size={12} /> Total Base
               </div>
               <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total || '—'}
               </div>
-            </div>
+            </button>
 
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => onMudarPagina?.('Desembaraço')}
+              className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20"
+            >
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200">
                 <Activity size={12} /> Em Andamento
               </div>
               <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.ativos : '—'}
               </div>
-            </div>
+            </button>
 
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => onMudarPagina?.('Indicadores')}
+              className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20"
+            >
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
                 <CheckCircle2 size={12} /> Concluídos
               </div>
               <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.concluidos : '—'}
               </div>
-            </div>
+            </button>
 
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => onMudarPagina?.('Armazenagem e Lead Time')}
+              className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20"
+            >
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-200">
                 <Building2 size={12} /> Plantas
               </div>
               <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.plantas : '—'}
               </div>
-            </div>
+            </button>
           </div>
 
           {onMudarPagina && (

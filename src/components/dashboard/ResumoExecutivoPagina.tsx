@@ -27,6 +27,8 @@ export type FiltroResumoPagina =
   | 'concluidos'
   | 'em_aberto'
   | 'planta_principal'
+  | 'modal'
+  | 'situacao'
 
 type ProcessoComEtapa = ProcessoComPrazo & {
   etapa_resumo: string
@@ -35,7 +37,10 @@ type ProcessoComEtapa = ProcessoComPrazo & {
 type ResumoExecutivoPaginaProps = {
   metricas: ResumoMetricaItem[]
   filtroAtivo: FiltroResumoPagina
-  onMudarFiltro: (filtro: FiltroResumoPagina, plantaNome?: string) => void
+  onMudarFiltro: (
+    filtro: FiltroResumoPagina,
+    valorFiltro?: { planta?: string; modal?: string; situacao?: string },
+  ) => void
 }
 
 function calcularMediana(valores: number[]): number | null {
@@ -67,8 +72,13 @@ export function ResumoExecutivoPagina({
   onMudarFiltro,
 }: ResumoExecutivoPaginaProps) {
   const [painelTabelaAberto, setPainelTabelaAberto] = useState<
-    'em_aberto' | 'concluidos' | 'tempo' | 'planta_principal' | null
+    'em_aberto' | 'concluidos' | 'tempo' | 'planta_principal' | 'modal' | 'situacao' | null
   >(null)
+  const [valorSelecionado, setValorSelecionado] = useState<{
+    planta?: string
+    modal?: string
+    situacao?: string
+  }>({})
   const [processoSelecionado, setProcessoSelecionado] =
     useState<ProcessoComPrazo | null>(null)
 
@@ -222,15 +232,29 @@ export function ResumoExecutivoPagina({
     if (painelTabelaAberto === 'concluidos' || painelTabelaAberto === 'tempo') {
       return resumo.concluidosComEtapa
     }
-    if (painelTabelaAberto === 'planta_principal' && resumo.plantaDestaque) {
-      const base =
-        resumo.abertosComEtapa.length > 0
-          ? resumo.abertosComEtapa
-          : resumo.concluidosComEtapa
-      return base.filter((p) => p.planta?.trim() === resumo.plantaDestaque?.nome)
+    const base =
+      resumo.abertosComEtapa.length > 0
+        ? resumo.abertosComEtapa
+        : resumo.concluidosComEtapa
+    if (painelTabelaAberto === 'planta_principal') {
+      const alvoPlanta = valorSelecionado.planta || resumo.plantaDestaque?.nome
+      return alvoPlanta ? base.filter((p) => p.planta?.trim() === alvoPlanta) : []
+    }
+    if (painelTabelaAberto === 'modal' && valorSelecionado.modal) {
+      return base.filter((p) => p.modal?.trim() === valorSelecionado.modal)
+    }
+    if (painelTabelaAberto === 'situacao' && valorSelecionado.situacao) {
+      const mapa: Record<string, string> = {
+        Prazo: 'Dentro do Prazo',
+        Atencao: 'Atenção',
+        Alerta: 'Alerta',
+        Atraso: 'Atraso',
+      }
+      const labelFarol = mapa[valorSelecionado.situacao]
+      return labelFarol ? base.filter((p) => p.farol === labelFarol) : []
     }
     return []
-  }, [painelTabelaAberto, resumo])
+  }, [painelTabelaAberto, resumo, valorSelecionado])
 
   const tituloTabelaConsolidada =
     painelTabelaAberto === 'em_aberto'
@@ -240,19 +264,62 @@ export function ResumoExecutivoPagina({
       : painelTabelaAberto === 'tempo'
       ? `Histórico de Tempo por Etapa (Média ${resumo.tempoMedioTexto} | Mediana ${resumo.medianaTexto ?? '-'})`
       : painelTabelaAberto === 'planta_principal'
-      ? `Processos da Planta Líder: ${resumo.plantaDestaque?.nome ?? ''}`
+      ? `Processos da Planta: ${valorSelecionado.planta || resumo.plantaDestaque?.nome || ''}`
+      : painelTabelaAberto === 'modal'
+      ? `Processos do Modal: ${valorSelecionado.modal ?? ''}`
+      : painelTabelaAberto === 'situacao'
+      ? `Processos por Situação: ${valorSelecionado.situacao ?? ''}`
       : ''
 
   function clicarCard(
     card: 'em_aberto' | 'concluidos' | 'tempo' | 'planta_principal',
     filtroAlvo: FiltroResumoPagina,
   ) {
-    if (painelTabelaAberto === card) {
+    if (painelTabelaAberto === card && filtroAtivo === filtroAlvo) {
       setPainelTabelaAberto(null)
+      setValorSelecionado({})
       onMudarFiltro('todos')
     } else {
+      const plantaAlvo = filtroAlvo === 'planta_principal' ? resumo.plantaDestaque?.nome : undefined
       setPainelTabelaAberto(card)
-      onMudarFiltro(filtroAlvo, resumo.plantaDestaque?.nome)
+      setValorSelecionado({ planta: plantaAlvo })
+      onMudarFiltro(filtroAlvo, { planta: plantaAlvo })
+    }
+  }
+
+  function clicarModal(modalNome: string) {
+    if (painelTabelaAberto === 'modal' && valorSelecionado.modal === modalNome) {
+      setPainelTabelaAberto(null)
+      setValorSelecionado({})
+      onMudarFiltro('todos')
+    } else {
+      setPainelTabelaAberto('modal')
+      setValorSelecionado({ modal: modalNome })
+      onMudarFiltro('modal', { modal: modalNome })
+    }
+  }
+
+  function clicarPlanta(plantaNome: string) {
+    if (painelTabelaAberto === 'planta_principal' && valorSelecionado.planta === plantaNome) {
+      setPainelTabelaAberto(null)
+      setValorSelecionado({})
+      onMudarFiltro('todos')
+    } else {
+      setPainelTabelaAberto('planta_principal')
+      setValorSelecionado({ planta: plantaNome })
+      onMudarFiltro('planta_principal', { planta: plantaNome })
+    }
+  }
+
+  function clicarSituacao(situacaoChave: string) {
+    if (painelTabelaAberto === 'situacao' && valorSelecionado.situacao === situacaoChave) {
+      setPainelTabelaAberto(null)
+      setValorSelecionado({})
+      onMudarFiltro('todos')
+    } else {
+      setPainelTabelaAberto('situacao')
+      setValorSelecionado({ situacao: situacaoChave })
+      onMudarFiltro('situacao', { situacao: situacaoChave })
     }
   }
 
@@ -264,19 +331,32 @@ export function ResumoExecutivoPagina({
           Visão Consolidada ({metricas.length} {metricas.length === 1 ? 'etapa' : 'etapas'})
         </span>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> No Prazo
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-500" /> Atenção
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-orange-500" /> Alerta
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-red-500" /> Atraso
-          </span>
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          {[
+            { chave: 'Prazo', label: 'No Prazo', dot: 'bg-emerald-500' },
+            { chave: 'Atencao', label: 'Atenção', dot: 'bg-amber-500' },
+            { chave: 'Alerta', label: 'Alerta', dot: 'bg-orange-500' },
+            { chave: 'Atraso', label: 'Atraso', dot: 'bg-red-500' },
+          ].map((item) => {
+            const ativo =
+              painelTabelaAberto === 'situacao' &&
+              valorSelecionado.situacao === item.chave
+            return (
+              <button
+                key={item.chave}
+                type="button"
+                onClick={() => clicarSituacao(item.chave)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition ${
+                  ativo
+                    ? 'border-[#07519A] bg-[#07519A] font-semibold text-white'
+                    : 'border-slate-200 bg-white/80 hover:border-[#07519A]/40 dark:border-[#1B4478] dark:bg-[#0E294D] dark:hover:border-[#60A5FA]/50'
+                }`}
+              >
+                <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+                {item.label}
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -425,68 +505,106 @@ export function ResumoExecutivoPagina({
       {/* Painéis visuais de Insights: Desempenho por Modal + Distribuição por Planta */}
       {(resumo.desempenhoPorModal.length > 0 || resumo.topPlantas.length > 0) && (
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-          {/* Desempenho por Modal */}
+          {/* Desempenho por Modal (clicável) */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#1B4478] dark:bg-[#0E294D]">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
-              SLA por Modal
-            </h3>
-            <div className="space-y-2.5">
-              {resumo.desempenhoPorModal.map((item) => (
-                <div key={item.modal} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-white">
-                      <IconePorModal modal={item.modal} />
-                      {item.modal}
-                    </span>
-                    <span className="tabular-nums text-slate-500 dark:text-blue-200/80">
-                      <strong className="text-slate-800 dark:text-white">{item.pct}%</strong> no prazo ({item.noPrazo}/{item.total})
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        item.pct >= 75
-                          ? 'bg-emerald-500'
-                          : item.pct >= 50
-                          ? 'bg-amber-500'
-                          : 'bg-red-500'
-                      }`}
-                      style={{ width: `${item.pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
+                SLA por Modal
+              </h3>
+              <span className="text-[10px] text-slate-400 dark:text-blue-200/60">
+                Clique para filtrar
+              </span>
+            </div>
+            <div className="space-y-2">
+              {resumo.desempenhoPorModal.map((item) => {
+                const ativo =
+                  painelTabelaAberto === 'modal' &&
+                  valorSelecionado.modal === item.modal
+                return (
+                  <button
+                    key={item.modal}
+                    type="button"
+                    onClick={() => clicarModal(item.modal)}
+                    className={`block w-full space-y-1 rounded-xl p-2 text-left transition ${
+                      ativo
+                        ? 'bg-blue-50 ring-1 ring-[#07519A]/40 dark:bg-[#133866] dark:ring-[#60A5FA]/50'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#133866]/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-white">
+                        <IconePorModal modal={item.modal} />
+                        {item.modal}
+                      </span>
+                      <span className="tabular-nums text-slate-500 dark:text-blue-200/80">
+                        <strong className="text-slate-800 dark:text-white">{item.pct}%</strong> no prazo ({item.noPrazo}/{item.total})
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          item.pct >= 75
+                            ? 'bg-emerald-500'
+                            : item.pct >= 50
+                            ? 'bg-amber-500'
+                            : 'bg-red-500'
+                        }`}
+                        style={{ width: `${item.pct}%` }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          {/* Volume por Planta */}
+          {/* Volume por Planta (clicável) */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#1B4478] dark:bg-[#0E294D]">
-            <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
-              <Building2 size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
-              Distribuição por Planta
-            </h3>
-            <div className="space-y-2.5">
-              {resumo.topPlantas.map((planta) => (
-                <div key={planta.nome} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span
-                      title={planta.nome}
-                      className="truncate font-semibold text-slate-700 dark:text-white"
-                    >
-                      {planta.nomeCurto}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-slate-500 dark:text-blue-200/80">
-                      <strong className="text-slate-800 dark:text-white">{planta.total}</strong> ({planta.pctVolume}%)
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
-                    <div
-                      className="h-full rounded-full bg-[#07519A] transition-all duration-500 dark:bg-[#60A5FA]"
-                      style={{ width: `${planta.pctVolume}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
+                <Building2 size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+                Distribuição por Planta
+              </h3>
+              <span className="text-[10px] text-slate-400 dark:text-blue-200/60">
+                Clique para filtrar
+              </span>
+            </div>
+            <div className="space-y-2">
+              {resumo.topPlantas.map((planta) => {
+                const ativo =
+                  painelTabelaAberto === 'planta_principal' &&
+                  valorSelecionado.planta === planta.nome
+                return (
+                  <button
+                    key={planta.nome}
+                    type="button"
+                    onClick={() => clicarPlanta(planta.nome)}
+                    className={`block w-full space-y-1 rounded-xl p-2 text-left transition ${
+                      ativo
+                        ? 'bg-blue-50 ring-1 ring-[#07519A]/40 dark:bg-[#133866] dark:ring-[#60A5FA]/50'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#133866]/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span
+                        title={planta.nome}
+                        className="truncate font-semibold text-slate-700 dark:text-white"
+                      >
+                        {planta.nomeCurto}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-slate-500 dark:text-blue-200/80">
+                        <strong className="text-slate-800 dark:text-white">{planta.total}</strong> ({planta.pctVolume}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
+                      <div
+                        className="h-full rounded-full bg-[#07519A] transition-all duration-500 dark:bg-[#60A5FA]"
+                        style={{ width: `${planta.pctVolume}%` }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>

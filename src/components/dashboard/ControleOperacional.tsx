@@ -17,6 +17,8 @@ type ControleOperacionalProps = {
   configuracao: ConfiguracaoControle
   modoExterno?: 'aberto' | 'historico' | null
   plantaExterna?: string
+  modalExterno?: string
+  situacaoExterna?: string
 }
 
 function normalizarTexto(valor: string | null | undefined): string {
@@ -29,6 +31,8 @@ export function ControleOperacional({
   configuracao,
   modoExterno = null,
   plantaExterna = '',
+  modalExterno = '',
+  situacaoExterna = '',
 }: ControleOperacionalProps) {
   const usuarioAlterouModo = useRef(false)
   const [modoVisualizacao, setModoVisualizacao] = useState<'aberto' | 'historico'>(() =>
@@ -50,15 +54,23 @@ export function ControleOperacional({
 
   const [busca, setBusca] = useState('')
   const [planta, setPlanta] = useState(plantaExterna)
+  const [modal, setModal] = useState(modalExterno)
+  const [categoria, setCategoria] = useState('')
+  const [responsavel, setResponsavel] = useState('')
+  const [situacaoPrazo, setSituacaoPrazo] = useState(situacaoExterna)
+  const [processoSelecionado, setProcessoSelecionado] = useState<ProcessoComPrazo | null>(null)
 
   useEffect(() => {
     setPlanta(plantaExterna)
   }, [plantaExterna])
-  const [modal, setModal] = useState('')
-  const [categoria, setCategoria] = useState('')
-  const [responsavel, setResponsavel] = useState('')
-  const [situacaoPrazo, setSituacaoPrazo] = useState('')
-  const [processoSelecionado, setProcessoSelecionado] = useState<ProcessoComPrazo | null>(null)
+
+  useEffect(() => {
+    setModal(modalExterno)
+  }, [modalExterno])
+
+  useEffect(() => {
+    setSituacaoPrazo(situacaoExterna)
+  }, [situacaoExterna])
 
   const baseAtiva =
     modoVisualizacao === 'historico' && dadosHistorico ? dadosHistorico : dados
@@ -325,7 +337,11 @@ export function ControleOperacional({
           />
         </div>
 
-        <GraficoStatus dados={dadosFiltrados} />
+        <GraficoStatus
+          dados={dadosFiltrados}
+          situacaoAtiva={situacaoPrazo}
+          onSelecionarSituacao={alternarSituacao}
+        />
       </div>
 
       <TabelaProcessos
