@@ -12,19 +12,20 @@ import {
   Layers,
 } from 'lucide-react'
 import { useProcessos } from '../contexts/ProcessosContext'
-import { isProcessoFinalizadoOuCancelado } from '../utils/calcularStatus'
+import {
+  calcularProcessos,
+  calcularVencimentoArmazenagem,
+  isProcessoFinalizadoOuCancelado,
+} from '../utils/calcularStatus'
+import { mockMetricas } from '../data/mockMetricas'
+import { mockDesembaracoMetricas } from '../data/mockDesembaracoMetricas'
+import { mockLogisticaMetricas } from '../data/mockLogisticaMetricas'
+import { mockGestaoContainersMetricas } from '../data/mockGestaoContainersMetricas'
+import { mockArmazenagemLeadTimeMetricas } from '../data/mockArmazenagemLeadTimeMetricas'
 
 type HomeProps = {
   onMudarPagina?: (pagina: string) => void
 }
-
-const atalhos = [
-  { nome: 'Indicadores', desc: 'Pré-embarque e documentos', icone: ChartNoAxesCombined },
-  { nome: 'Desembaraço', desc: 'Chegada, DI, DANFE e liberação', icone: PackageCheck },
-  { nome: 'Logística e Entregas', desc: 'Trânsito internacional e rotas', icone: Truck },
-  { nome: 'Gestão de Containers', desc: 'Devolução de equipamentos', icone: Container },
-  { nome: 'Armazenagem e Lead Time', desc: 'Recinto e tempo total', icone: Warehouse },
-]
 
 function Home({ onMudarPagina }: HomeProps) {
   const { processos } = useProcessos()
@@ -38,8 +39,104 @@ function Home({ onMudarPagina }: HomeProps) {
     const plantas = new Set(
       processos.map((p) => p.planta?.trim()).filter((p) => p && p !== 'Não informada'),
     ).size
-    return { total, concluidos, ativos, plantas }
+
+    const abertosIndicadores = mockMetricas
+      .filter((m) => [0, 1, 2, 3].includes(m.id))
+      .reduce(
+        (acc, m) =>
+          acc +
+          calcularProcessos(processos, m.dataInicio, m.dataFim, m.slaPorModal, m.calendarioPorModal)
+            .length,
+        0,
+      )
+
+    const abertosDesembaraco = mockDesembaracoMetricas
+      .filter((m) => [2, 3, 4, 5, 6, 7, 8, 9].includes(m.id))
+      .reduce(
+        (acc, m) =>
+          acc +
+          calcularProcessos(processos, m.dataInicio, m.dataFim, m.slaPorModal, m.calendarioPorModal)
+            .length,
+        0,
+      )
+
+    const abertosLogistica = mockLogisticaMetricas
+      .filter((m) => [1].includes(m.id))
+      .reduce(
+        (acc, m) =>
+          acc +
+          calcularProcessos(processos, m.dataInicio, m.dataFim, m.slaPorModal, m.calendarioPorModal)
+            .length,
+        0,
+      )
+
+    const maritimos = processos.filter((p) => p.modal === 'Marítimo')
+    const abertosContainers = mockGestaoContainersMetricas
+      .filter((m) => [1].includes(m.id))
+      .reduce(
+        (acc, m) =>
+          acc +
+          calcularProcessos(maritimos, m.dataInicio, m.dataFim, m.slaPorModal, m.calendarioPorModal)
+            .length,
+        0,
+      )
+
+    const abertosArmazenagem = mockArmazenagemLeadTimeMetricas.reduce((acc, m) => {
+      if (m.titulo === 'VENCIMENTO DE ARMAZENAGEM') {
+        return acc + calcularVencimentoArmazenagem(processos, m.slaPorModal).length
+      }
+      return (
+        acc +
+        calcularProcessos(processos, m.dataInicio, m.dataFim, m.slaPorModal, m.calendarioPorModal)
+          .length
+      )
+    }, 0)
+
+    return {
+      total,
+      concluidos,
+      ativos,
+      plantas,
+      abertosIndicadores,
+      abertosDesembaraco,
+      abertosLogistica,
+      abertosContainers,
+      abertosArmazenagem,
+    }
   }, [processos])
+
+  const atalhos = [
+    {
+      nome: 'Indicadores',
+      desc: 'Pré-embarque e documentos',
+      icone: ChartNoAxesCombined,
+      abertos: kpis.abertosIndicadores,
+    },
+    {
+      nome: 'Desembaraço',
+      desc: 'Chegada, DI, DANFE e liberação',
+      icone: PackageCheck,
+      abertos: kpis.abertosDesembaraco,
+    },
+    {
+      nome: 'Logística e Entregas',
+      desc: 'Trânsito internacional e rotas',
+      icone: Truck,
+      abertos: kpis.abertosLogistica,
+    },
+    {
+      nome: 'Gestão de Containers',
+      desc: 'Devolução de equipamentos',
+      icone: Container,
+      abertos: kpis.abertosContainers,
+    },
+    {
+      nome: 'Armazenagem e Lead Time',
+      desc: 'Recinto e tempo total',
+      icone: Warehouse,
+      abertos: kpis.abertosArmazenagem,
+    },
+  ]
 
   return (
     <main className="relative flex min-h-[calc(100vh-96px)] w-full overflow-hidden bg-white transition-colors duration-200 dark:bg-[#081C38]">
@@ -78,7 +175,7 @@ function Home({ onMudarPagina }: HomeProps) {
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-200">
                 <Layers size={12} /> Total Base
               </div>
-              <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total || '—'}
               </div>
             </div>
@@ -87,7 +184,7 @@ function Home({ onMudarPagina }: HomeProps) {
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200">
                 <Activity size={12} /> Em Andamento
               </div>
-              <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.ativos : '—'}
               </div>
             </div>
@@ -96,7 +193,7 @@ function Home({ onMudarPagina }: HomeProps) {
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
                 <CheckCircle2 size={12} /> Concluídos
               </div>
-              <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.concluidos : '—'}
               </div>
             </div>
@@ -105,7 +202,7 @@ function Home({ onMudarPagina }: HomeProps) {
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-200">
                 <Building2 size={12} /> Plantas
               </div>
-              <div className="mt-1 text-xl font-extrabold text-white">
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-white">
                 {kpis.total ? kpis.plantas : '—'}
               </div>
             </div>
@@ -119,20 +216,34 @@ function Home({ onMudarPagina }: HomeProps) {
                   <button
                     key={item.nome}
                     onClick={() => onMudarPagina(item.nome)}
-                    className="group flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:border-white/35 hover:bg-white/20"
+                    className="group flex flex-col justify-between gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20"
                   >
-                    <div className="flex items-center gap-2.5 overflow-hidden">
-                      <Icon size={16} className="shrink-0 text-[#91A9E6]" />
-                      <div className="truncate">
-                        <div className="truncate text-xs font-semibold text-white">
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        <Icon size={15} className="shrink-0 text-[#91A9E6]" />
+                        <span className="truncate text-xs font-semibold text-white">
                           {item.nome}
-                        </div>
-                        <div className="truncate text-[11px] text-blue-100/75">
-                          {item.desc}
-                        </div>
+                        </span>
                       </div>
+                      <ArrowRight size={13} className="shrink-0 text-white/60 transition group-hover:translate-x-0.5 group-hover:text-white" />
                     </div>
-                    <ArrowRight size={13} className="shrink-0 text-white/60 transition group-hover:translate-x-0.5 group-hover:text-white" />
+
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="truncate text-[10px] text-blue-100/75">
+                        {item.desc}
+                      </span>
+                      {kpis.total > 0 && (
+                        <span
+                          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums ${
+                            item.abertos > 0
+                              ? 'bg-amber-400/25 text-amber-200'
+                              : 'bg-emerald-400/25 text-emerald-200'
+                          }`}
+                        >
+                          {item.abertos > 0 ? `${item.abertos} abertos` : 'Em dia'}
+                        </span>
+                      )}
+                    </div>
                   </button>
                 )
               })}

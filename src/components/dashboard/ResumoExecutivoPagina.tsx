@@ -7,6 +7,10 @@ import {
   TrendingUp,
   X,
   Table2,
+  Plane,
+  Ship,
+  Truck,
+  Building2,
 } from 'lucide-react'
 import type { ColunaTabela, ProcessoComPrazo } from '../../types/controle'
 import { TabelaProcessos } from './TabelaProcessos'
@@ -50,6 +54,13 @@ const colunasConsolidado: ColunaTabela[] = [
   { chave: 'farol', titulo: 'Farol' },
 ]
 
+function IconePorModal({ modal }: { modal: string }) {
+  const m = modal.toLowerCase()
+  if (m.includes('aér') || m.includes('aer')) return <Plane size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+  if (m.includes('mar')) return <Ship size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+  return <Truck size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+}
+
 export function ResumoExecutivoPagina({
   metricas,
   filtroAtivo,
@@ -84,8 +95,6 @@ export function ResumoExecutivoPagina({
         ? Math.round((noPrazoConcluidos / totalConcluidos) * 100)
         : null
 
-    // Considera apenas etapas concluídas com duração positiva e realista (dataFim > dataInicio e <= 365d)
-    // Evita distorção tanto por datas invertidas (que zeram) quanto por erros de digitação (ex: ano 2926)
     const diasValidos = concluidosComEtapa
       .map((p) => Number(p.dias))
       .filter((d) => !Number.isNaN(d) && d > 0 && d <= 365)
@@ -107,59 +116,86 @@ export function ResumoExecutivoPagina({
           : `${medianaDias.toFixed(1)}d`
         : null
 
-    const mapaPlantas = new Map<string, number>()
+    // Desempenho por Modal (sobre concluídos, ou abertos se não houver concluídos)
+    const baseModalAnalise =
+      concluidosComEtapa.length > 0 ? concluidosComEtapa : abertosComEtapa
+    const mapaModalStats = new Map<string, { total: number; noPrazo: number }>()
+    for (const p of baseModalAnalise) {
+      const m = p.modal?.trim()
+      if (!m || m === 'Não informado') continue
+      const atual = mapaModalStats.get(m) ?? { total: 0, noPrazo: 0 }
+      atual.total += 1
+      if (p.farol === 'Dentro do Prazo') atual.noPrazo += 1
+      mapaModalStats.set(m, atual)
+    }
+    const desempenhoPorModal = [...mapaModalStats.entries()]
+      .map(([modal, st]) => ({
+        modal,
+        total: st.total,
+        noPrazo: st.noPrazo,
+        pct: st.total > 0 ? Math.round((st.noPrazo / st.total) * 100) : 0,
+      }))
+      .sort((a, b) => b.total - a.total)
+
+    // Desempenho por Planta (top 4)
+    const mapaPlantas = new Map<string, { total: number; noPrazo: number }>()
     const baseAnalise =
       abertosComEtapa.length > 0 ? abertosComEtapa : concluidosComEtapa
     for (const p of baseAnalise) {
       const planta = p.planta?.trim()
       if (planta && planta !== 'Não informada') {
-        mapaPlantas.set(planta, (mapaPlantas.get(planta) ?? 0) + 1)
+        const atual = mapaPlantas.get(planta) ?? { total: 0, noPrazo: 0 }
+        atual.total += 1
+        if (p.farol === 'Dentro do Prazo') atual.noPrazo += 1
+        mapaPlantas.set(planta, atual)
       }
     }
-    let plantaDestaque: { nome: string; qtd: number } | null = null
-    for (const [nome, qtd] of mapaPlantas.entries()) {
-      if (!plantaDestaque || qtd > plantaDestaque.qtd) {
-        plantaDestaque = { nome, qtd }
-      }
-    }
+    const topPlantas = [...mapaPlantas.entries()]
+      .map(([nome, st]) => ({
+        nome,
+        nomeCurto: nome.replace(/\(\d+-\d+\)/g, '').trim(),
+        total: st.total,
+        noPrazo: st.noPrazo,
+        pctVolume:
+          baseAnalise.length > 0
+            ? Math.round((st.total / baseAnalise.length) * 100)
+            : 0,
+      }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 4)
 
-    const mapaModais = new Map<string, number>()
-    const baseAtrasos = abertosComEtapa.filter((p) => p.farol === 'Atraso')
-    for (const p of baseAtrasos.length > 0 ? baseAtrasos : baseAnalise) {
-      const modal = p.modal?.trim()
-      if (modal && modal !== 'Não informado') {
-        mapaModais.set(modal, (mapaModais.get(modal) ?? 0) + 1)
-      }
-    }
-    let modalDestaque: { nome: string; qtd: number } | null = null
-    for (const [nome, qtd] of mapaModais.entries()) {
-      if (!modalDestaque || qtd > modalDestaque.qtd) {
-        modalDestaque = { nome, qtd }
-      }
-    }
+    const plantaDestaque = topPlantas[0]
+      ? { nome: topPlantas[0].nome, qtd: topPlantas[0].total }
+      : null
 
-    const insights: string[] = []
+    // Etapa com mais pendências em aberto
+    const etapaMaisCritica = [...metricas]
+      .filter((m) => m.abertos.length > 0)
+      .sort((a, b) => b.abertos.length - a.abertos.length)[0]
+
+    const insights: { cor: 'emerald' | 'red' | 'blue'; texto: string }[] = []
     if (taxaSla !== null) {
-      insights.push(
-        `Consolidado de todas as ${metricas.length} etapas da página: ${taxaSla}% das entregas cumpriram o SLA.`,
-      )
+      insights.push({
+        cor: taxaSla >= 75 ? 'emerald' : 'blue',
+        texto: `${taxaSla}% das ${totalConcluidos} entregas concluídas cumpriram o SLA.`,
+      })
     }
     if (totalAbertos === 0) {
-      insights.push('Nenhuma pendência em aberto agora — fila 100% zerada.')
-    } else if (atrasadosAbertos > 0) {
-      insights.push(
-        `${atrasadosAbertos} pendência(s) em atraso somando todas as etapas${
-          modalDestaque ? ` (maioria no modal ${modalDestaque.nome})` : ''
-        }.`,
-      )
-    } else {
-      insights.push(`${totalAbertos} pendência(s) em acompanhamento, sem atrasos críticos.`)
+      insights.push({
+        cor: 'emerald',
+        texto: 'Nenhuma pendência em aberto agora — operação 100% em dia.',
+      })
+    } else if (etapaMaisCritica) {
+      insights.push({
+        cor: atrasadosAbertos > 0 ? 'red' : 'blue',
+        texto: `Maior concentração em aberto: ${etapaMaisCritica.titulo} (${etapaMaisCritica.abertos.length}).`,
+      })
     }
-    if (plantaDestaque && baseAnalise.length > 0) {
-      const pct = Math.round((plantaDestaque.qtd / baseAnalise.length) * 100)
-      insights.push(
-        `${plantaDestaque.nome.replace(/\(\d+-\d+\)/g, '').trim()} concentra ${pct}% do volume.`,
-      )
+    if (topPlantas[0]) {
+      insights.push({
+        cor: 'blue',
+        texto: `${topPlantas[0].nomeCurto} representa ${topPlantas[0].pctVolume}% do volume atual.`,
+      })
     }
 
     return {
@@ -174,6 +210,8 @@ export function ResumoExecutivoPagina({
       medianaTexto,
       qtdTempoValido: diasValidos.length,
       plantaDestaque,
+      desempenhoPorModal,
+      topPlantas,
       insights,
     }
   }, [metricas])
@@ -219,15 +257,27 @@ export function ResumoExecutivoPagina({
   }
 
   return (
-    <div className="space-y-3">
-      {/* Cabeçalho explicando o escopo do resumo */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-blue-200/75">
-        <span>
-          Visão Consolidada da Página ({metricas.length} {metricas.length === 1 ? 'etapa' : 'etapas'} somadas)
+    <div className="space-y-3.5">
+      {/* Cabeçalho amigável + Legenda do Farol */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-blue-200/80">
+        <span className="font-bold uppercase tracking-wider">
+          Visão Consolidada ({metricas.length} {metricas.length === 1 ? 'etapa' : 'etapas'})
         </span>
-        <span className="font-normal normal-case text-slate-400 dark:text-blue-300/70">
-          Clique em qualquer card abaixo para abrir a tabela consolidada e filtrar os gráficos
-        </span>
+
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> No Prazo
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-amber-500" /> Atenção
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-orange-500" /> Alerta
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-red-500" /> Atraso
+          </span>
+        </div>
       </div>
 
       {/* Cards executivos interativos */}
@@ -235,7 +285,7 @@ export function ResumoExecutivoPagina({
         <button
           type="button"
           onClick={() => clicarCard('concluidos', 'concluidos')}
-          className={`rounded-2xl border p-4 text-left shadow-xs transition ${
+          className={`rounded-2xl border p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 ${
             painelTabelaAberto === 'concluidos' || filtroAtivo === 'concluidos'
               ? 'border-[#07519A] bg-blue-50/80 ring-2 ring-[#07519A]/40 dark:border-[#60A5FA] dark:bg-[#133866] dark:ring-[#60A5FA]/40'
               : 'border-slate-200 bg-white hover:border-[#07519A]/40 dark:border-[#1B4478] dark:bg-[#0E294D] dark:hover:border-[#60A5FA]/50'
@@ -248,7 +298,7 @@ export function ResumoExecutivoPagina({
             <CheckCircle2 size={16} className="text-emerald-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
               {resumo.taxaSla !== null ? `${resumo.taxaSla}%` : '—'}
             </span>
             <span className="text-xs text-slate-500 dark:text-blue-200/70">
@@ -272,7 +322,7 @@ export function ResumoExecutivoPagina({
         <button
           type="button"
           onClick={() => clicarCard('em_aberto', 'em_aberto')}
-          className={`rounded-2xl border p-4 text-left shadow-xs transition ${
+          className={`rounded-2xl border p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 ${
             painelTabelaAberto === 'em_aberto' || filtroAtivo === 'em_aberto'
               ? 'border-[#07519A] bg-blue-50/80 ring-2 ring-[#07519A]/40 dark:border-[#60A5FA] dark:bg-[#133866] dark:ring-[#60A5FA]/40'
               : 'border-slate-200 bg-white hover:border-[#07519A]/40 dark:border-[#1B4478] dark:bg-[#0E294D] dark:hover:border-[#60A5FA]/50'
@@ -288,7 +338,7 @@ export function ResumoExecutivoPagina({
             />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
               {resumo.totalAbertos}
             </span>
             <span className="text-xs text-slate-500 dark:text-blue-200/70">
@@ -308,7 +358,7 @@ export function ResumoExecutivoPagina({
         <button
           type="button"
           onClick={() => clicarCard('tempo', 'concluidos')}
-          className={`rounded-2xl border p-4 text-left shadow-xs transition ${
+          className={`rounded-2xl border p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 ${
             painelTabelaAberto === 'tempo'
               ? 'border-[#07519A] bg-blue-50/80 ring-2 ring-[#07519A]/40 dark:border-[#60A5FA] dark:bg-[#133866] dark:ring-[#60A5FA]/40'
               : 'border-slate-200 bg-white hover:border-[#07519A]/40 dark:border-[#1B4478] dark:bg-[#0E294D] dark:hover:border-[#60A5FA]/50'
@@ -321,7 +371,7 @@ export function ResumoExecutivoPagina({
             <Clock size={16} className="text-[#07519A] dark:text-[#60A5FA]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
               {resumo.tempoMedioTexto}
             </span>
             <span className="text-xs text-slate-500 dark:text-blue-200/70">
@@ -338,7 +388,7 @@ export function ResumoExecutivoPagina({
           type="button"
           disabled={!resumo.plantaDestaque}
           onClick={() => clicarCard('planta_principal', 'planta_principal')}
-          className={`rounded-2xl border p-4 text-left shadow-xs transition disabled:opacity-60 ${
+          className={`rounded-2xl border p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 disabled:opacity-60 ${
             painelTabelaAberto === 'planta_principal' || filtroAtivo === 'planta_principal'
               ? 'border-[#07519A] bg-blue-50/80 ring-2 ring-[#07519A]/40 dark:border-[#60A5FA] dark:bg-[#133866] dark:ring-[#60A5FA]/40'
               : 'border-slate-200 bg-white hover:border-[#07519A]/40 dark:border-[#1B4478] dark:bg-[#0E294D] dark:hover:border-[#60A5FA]/50'
@@ -372,17 +422,95 @@ export function ResumoExecutivoPagina({
         </button>
       </div>
 
-      {/* Faixa de Insights + Indicador de filtro ativo */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs text-[#07519A] dark:border-[#1E4A7D] dark:bg-[#091F3D] dark:text-blue-100">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+      {/* Painéis visuais de Insights: Desempenho por Modal + Distribuição por Planta */}
+      {(resumo.desempenhoPorModal.length > 0 || resumo.topPlantas.length > 0) && (
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+          {/* Desempenho por Modal */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#1B4478] dark:bg-[#0E294D]">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
+              SLA por Modal
+            </h3>
+            <div className="space-y-2.5">
+              {resumo.desempenhoPorModal.map((item) => (
+                <div key={item.modal} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-white">
+                      <IconePorModal modal={item.modal} />
+                      {item.modal}
+                    </span>
+                    <span className="tabular-nums text-slate-500 dark:text-blue-200/80">
+                      <strong className="text-slate-800 dark:text-white">{item.pct}%</strong> no prazo ({item.noPrazo}/{item.total})
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        item.pct >= 75
+                          ? 'bg-emerald-500'
+                          : item.pct >= 50
+                          ? 'bg-amber-500'
+                          : 'bg-red-500'
+                      }`}
+                      style={{ width: `${item.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Volume por Planta */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#1B4478] dark:bg-[#0E294D]">
+            <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-blue-200">
+              <Building2 size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+              Distribuição por Planta
+            </h3>
+            <div className="space-y-2.5">
+              {resumo.topPlantas.map((planta) => (
+                <div key={planta.nome} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span
+                      title={planta.nome}
+                      className="truncate font-semibold text-slate-700 dark:text-white"
+                    >
+                      {planta.nomeCurto}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-slate-500 dark:text-blue-200/80">
+                      <strong className="text-slate-800 dark:text-white">{planta.total}</strong> ({planta.pctVolume}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#091F3D]">
+                    <div
+                      className="h-full rounded-full bg-[#07519A] transition-all duration-500 dark:bg-[#60A5FA]"
+                      style={{ width: `${planta.pctVolume}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Faixa de Insights em Pílulas Amigáveis */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs dark:border-[#1E4A7D] dark:bg-[#091F3D]">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#07519A] dark:text-[#60A5FA]">
             <Sparkles size={14} />
-            Resumo:
+            Insights:
           </span>
-          {resumo.insights.map((texto, idx) => (
-            <span key={idx} className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#07519A] dark:bg-[#60A5FA]" />
-              {texto}
+          {resumo.insights.map((item, idx) => (
+            <span
+              key={idx}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                item.cor === 'emerald'
+                  ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : item.cor === 'red'
+                  ? 'bg-red-500/15 text-red-700 dark:text-red-300'
+                  : 'bg-white text-[#07519A] shadow-2xs dark:bg-[#0E294D] dark:text-blue-100'
+              }`}
+            >
+              {item.texto}
             </span>
           ))}
         </div>
