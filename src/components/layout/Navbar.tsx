@@ -1,10 +1,4 @@
 import {
-  House,
-  ChartNoAxesCombined,
-  PackageCheck,
-  Truck,
-  Container,
-  Warehouse,
   Database,
   RefreshCw,
   Sun,
@@ -18,118 +12,80 @@ type NavbarProps = {
   onMudarPagina: (pagina: string) => void
 }
 
-export function Navbar({
-  paginaAtiva,
-  onMudarPagina,
-}: NavbarProps) {
-  const { total, origem, carregando, recarregar } = useProcessos()
+export function Navbar({ paginaAtiva }: NavbarProps) {
+  const { total, origem, carregando, recarregar, atualizadoEm } = useProcessos()
   const { isDark, toggleTheme } = useTheme()
 
-  const itens = [
-    { nome: 'Home', icone: House },
-    { nome: 'Indicadores', icone: ChartNoAxesCombined },
-    { nome: 'Desembaraço', icone: PackageCheck },
-    { nome: 'Logística e Entregas', icone: Truck },
-    { nome: 'Gestão de Containers', icone: Container },
-    { nome: 'Armazenagem e Lead Time', icone: Warehouse },
-  ]
+  const horaAtualizacao = atualizadoEm
+    ? new Date(atualizadoEm).toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-xs transition-colors duration-200 dark:border-[#163A66] dark:bg-[#05152B]">
-      {/* Linha 1: Logos oficiais integrados + Controles */}
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-6 py-2.5">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => onMudarPagina('Home')}
-            className="flex items-center gap-4 rounded-lg py-0.5 transition opacity-95 hover:opacity-100"
-            title="Ir para Home"
-          >
-            <img
-              src={isDark ? '/images/pibernat_logo_white.svg' : '/images/pibernat_logo.svg'}
-              alt="Pibernat Logística"
-              className="h-7 w-auto object-contain"
-            />
-            <span className="h-5 w-px bg-slate-300 dark:bg-[#1E4A7D]" />
-            <img
-              src={isDark ? '/images/eurofarma_oficial_white.svg' : '/images/eurofarma_oficial.svg'}
-              alt="Eurofarma"
-              className="h-6 w-auto object-contain"
-            />
-          </button>
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-2xs transition-colors duration-200 dark:border-[#163A66] dark:bg-[#08182E]">
+      <div className="flex items-center gap-3">
+        <img
+          src={isDark ? '/images/eurofarma_oficial_white.svg' : '/images/eurofarma_oficial.svg'}
+          alt="Eurofarma"
+          className="h-5 w-auto object-contain"
+        />
+        <span className="h-4 w-px bg-slate-200 dark:bg-[#1E4A7D]" />
+        <span className="text-xs font-bold uppercase tracking-wider text-[#07519A] dark:text-blue-200">
+          {paginaAtiva}
+        </span>
+      </div>
 
-          <span className="hidden rounded-md bg-blue-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#07519A] lg:inline-block dark:bg-[#0E294D] dark:text-[#93C5FD]">
-            BI Importação
+      <div className="flex items-center gap-2.5">
+        {horaAtualizacao && (
+          <span className="hidden text-[11px] text-slate-400 md:inline dark:text-blue-200/60">
+            Atualizado às {horaAtualizacao}
+          </span>
+        )}
+
+        <button
+          onClick={toggleTheme}
+          title={isDark ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+          aria-label={isDark ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100 dark:hover:bg-[#14396B]"
+        >
+          {isDark ? <Sun size={14} className="text-[#F5B800]" /> : <Moon size={14} className="text-[#07519A]" />}
+          <span className="hidden sm:inline">{isDark ? 'Claro' : 'Escuro'}</span>
+        </button>
+
+        <div
+          title={`Fonte de dados: ${
+            origem === 'bigquery'
+              ? 'BigQuery (EUROFARMA_PROCESSOS em tempo real)'
+              : origem === 'cache'
+              ? 'BigQuery (Cache local rápido)'
+              : 'Dados mockados locais'
+          }`}
+          className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100"
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              origem === 'bigquery' || origem === 'cache'
+                ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
+                : 'bg-amber-400'
+            }`}
+          />
+          <Database size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
+          <span className="font-medium tabular-nums">
+            {origem === 'mock' ? 'Modo Mock' : `${total} processos`}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
-          <button
-            onClick={toggleTheme}
-            title={isDark ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro (Azul)'}
-            aria-label={isDark ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100 dark:hover:bg-[#14396B]"
-          >
-            {isDark ? <Sun size={14} className="text-amber-300" /> : <Moon size={14} className="text-[#07519A]" />}
-            <span className="hidden sm:inline">{isDark ? 'Claro' : 'Escuro'}</span>
-          </button>
-
-          <div
-            title={`Fonte de dados: ${
-              origem === 'bigquery'
-                ? 'BigQuery (EUROFARMA_PROCESSOS em tempo real)'
-                : origem === 'cache'
-                ? 'BigQuery (Cache local rápido)'
-                : 'Dados mockados locais'
-            }`}
-            className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100"
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                origem === 'bigquery' || origem === 'cache'
-                  ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
-                  : 'bg-amber-400'
-              }`}
-            />
-            <Database size={13} className="text-[#07519A] dark:text-[#60A5FA]" />
-            <span className="font-medium">
-              {origem === 'mock' ? 'Modo Mock' : `${total} processos`}
-            </span>
-          </div>
-
-          <button
-            onClick={() => recarregar()}
-            disabled={carregando}
-            title="Recarregar dados do BigQuery"
-            className="flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-[#07519A] disabled:opacity-50 dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100 dark:hover:bg-[#14396B] dark:hover:text-white"
-          >
-            <RefreshCw size={14} className={carregando ? 'animate-spin text-[#07519A] dark:text-[#60A5FA]' : ''} />
-          </button>
-        </div>
-      </div>
-
-      {/* Linha 2: Abas de navegação sem barra de rolagem */}
-      <div className="border-t border-slate-100 bg-slate-50/70 dark:border-[#123057] dark:bg-[#081C38]/80">
-        <nav className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-1.5 px-6 py-1.5">
-          {itens.map((item) => {
-            const Icon = item.icone
-            const ativo = paginaAtiva === item.nome
-
-            return (
-              <button
-                key={item.nome}
-                onClick={() => onMudarPagina(item.nome)}
-                className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition sm:text-sm ${
-                  ativo
-                    ? 'bg-[#07519A] font-semibold text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-blue-50 hover:text-[#07519A] dark:text-blue-100/80 dark:hover:bg-[#0E294D] dark:hover:text-white'
-                }`}
-              >
-                <Icon size={14} />
-                {item.nome}
-              </button>
-            )
-          })}
-        </nav>
+        <button
+          onClick={() => recarregar()}
+          disabled={carregando}
+          title="Atualizar dados do BigQuery"
+          className="flex items-center gap-1.5 rounded-lg bg-[#07519A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#064585] disabled:opacity-50"
+        >
+          <RefreshCw size={13} className={carregando ? 'animate-spin' : ''} />
+          <span className="hidden sm:inline">Atualizar Dados</span>
+        </button>
       </div>
     </header>
   )

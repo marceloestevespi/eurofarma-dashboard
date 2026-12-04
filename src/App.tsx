@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Layout } from './components/layout/Layout'
 import Home from './pages/Home'
+import { VisaoGeral } from './pages/VisaoGeral'
 import { Prontidao } from './pages/Prontidao'
 import { Indicadores } from './pages/Indicadores'
 import { Desembaraco } from './pages/Desembaraco'
@@ -18,6 +19,7 @@ function App() {
       <ProcessosProvider>
         <Layout paginaAtiva={paginaAtiva} onMudarPagina={setPaginaAtiva}>
           {paginaAtiva === 'Home' && <Home onMudarPagina={setPaginaAtiva} />}
+          {paginaAtiva === 'Visão Geral' && <VisaoGeral onMudarPagina={setPaginaAtiva} />}
           {paginaAtiva === 'Prontidão' && <Prontidao />}
           {paginaAtiva === 'Indicadores' && <Indicadores />}
           {paginaAtiva === 'Desembaraço' && <Desembaraco />}
