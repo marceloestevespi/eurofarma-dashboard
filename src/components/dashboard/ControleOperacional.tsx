@@ -175,84 +175,86 @@ export function ControleOperacional({
         </div>
       </div>
 
-      {/* Filtros locais */}
-      <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-7">
-        <div className="relative">
-          <Search size={13} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar ref, processo..."
-            className={classesSelect + ' pl-8'}
-          />
+      {/* Filtros locais em barra unificada */}
+      <div className="mb-5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-[#1B4478] dark:bg-[#091F3D]/70">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-7">
+          <div className="relative">
+            <Search size={13} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar ref, processo..."
+              className={classesSelect + ' bg-white pl-8 dark:bg-[#0E294D]'}
+            />
+          </div>
+
+          <select
+            className={classesSelect + ' bg-white dark:bg-[#0E294D]'}
+            value={planta}
+            onChange={(e) => setPlanta(e.target.value)}
+          >
+            <option value="">Todas as plantas</option>
+            {opcoes.planta.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            className={classesSelect + ' bg-white dark:bg-[#0E294D]'}
+            value={modal}
+            onChange={(e) => setModal(e.target.value)}
+          >
+            <option value="">Todos os modais</option>
+            {opcoes.modal.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            className={classesSelect + ' bg-white dark:bg-[#0E294D]'}
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+          >
+            <option value="">Todas as categorias</option>
+            {opcoes.categoria.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            className={classesSelect + ' bg-white dark:bg-[#0E294D]'}
+            value={responsavel}
+            onChange={(e) => setResponsavel(e.target.value)}
+          >
+            <option value="">Todos os responsáveis</option>
+            {opcoes.responsavel.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            className={classesSelect + ' bg-white dark:bg-[#0E294D]'}
+            value={situacaoPrazo}
+            onChange={(e) => setSituacaoPrazo(e.target.value)}
+          >
+            <option value="">Todas as situações</option>
+            <option value="Prazo">Dentro do Prazo</option>
+            <option value="Atencao">Atenção</option>
+            <option value="Alerta">Alerta</option>
+            <option value="Atraso">Atraso</option>
+            <option value="Pendente">Pendente</option>
+          </select>
+
+          <button
+            onClick={limparFiltros}
+            title="Limpar todos os filtros"
+            className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#07519A] dark:border-[#1E4A7D] dark:bg-[#0E294D] dark:text-blue-100 dark:hover:bg-[#14396B]"
+          >
+            <RefreshCw size={14} />
+            <span>Limpar</span>
+          </button>
         </div>
-
-        <select
-          className={classesSelect}
-          value={planta}
-          onChange={(e) => setPlanta(e.target.value)}
-        >
-          <option value="">Todas as plantas</option>
-          {opcoes.planta.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          className={classesSelect}
-          value={modal}
-          onChange={(e) => setModal(e.target.value)}
-        >
-          <option value="">Todos os modais</option>
-          {opcoes.modal.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          className={classesSelect}
-          value={categoria}
-          onChange={(e) => setCategoria(e.target.value)}
-        >
-          <option value="">Todas as categorias</option>
-          {opcoes.categoria.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          className={classesSelect}
-          value={responsavel}
-          onChange={(e) => setResponsavel(e.target.value)}
-        >
-          <option value="">Todos os responsáveis</option>
-          {opcoes.responsavel.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-
-        <select
-          className={classesSelect}
-          value={situacaoPrazo}
-          onChange={(e) => setSituacaoPrazo(e.target.value)}
-        >
-          <option value="">Todas as situações</option>
-          <option value="Prazo">Dentro do Prazo</option>
-          <option value="Atencao">Atenção</option>
-          <option value="Alerta">Alerta</option>
-          <option value="Atraso">Atraso</option>
-          <option value="Pendente">Pendente</option>
-        </select>
-
-        <button
-          onClick={limparFiltros}
-          title="Limpar todos os filtros"
-          className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#07519A] dark:border-[#1E4A7D] dark:bg-[#091F3D] dark:text-blue-100 dark:hover:bg-[#14396B]"
-        >
-          <RefreshCw size={14} />
-          <span>Limpar</span>
-        </button>
       </div>
 
       {/* Indicadores clicáveis e gráfico */}
@@ -262,6 +264,7 @@ export function ControleOperacional({
             titulo="Total de processos"
             valor={dadosSemSituacao.length}
             borda="border-l-[#07519A]"
+            barraCor="bg-[#07519A] dark:bg-[#60A5FA]"
             ativo={situacaoPrazo === ''}
             onClick={() => setSituacaoPrazo('')}
           />
@@ -272,6 +275,7 @@ export function ControleOperacional({
             totalBase={dadosSemSituacao.length}
             cor="text-emerald-600 dark:text-emerald-400"
             borda="border-l-emerald-500"
+            barraCor="bg-emerald-500"
             ativo={situacaoPrazo === 'Prazo'}
             onClick={() => alternarSituacao('Prazo')}
           />
@@ -282,6 +286,7 @@ export function ControleOperacional({
             totalBase={dadosSemSituacao.length}
             cor="text-amber-600 dark:text-amber-400"
             borda="border-l-amber-500"
+            barraCor="bg-amber-500"
             ativo={situacaoPrazo === 'Atencao'}
             onClick={() => alternarSituacao('Atencao')}
           />
@@ -292,6 +297,7 @@ export function ControleOperacional({
             totalBase={dadosSemSituacao.length}
             cor="text-orange-600 dark:text-orange-400"
             borda="border-l-orange-500"
+            barraCor="bg-orange-500"
             ativo={situacaoPrazo === 'Alerta'}
             onClick={() => alternarSituacao('Alerta')}
           />
@@ -302,6 +308,7 @@ export function ControleOperacional({
             totalBase={dadosSemSituacao.length}
             cor="text-red-600 dark:text-red-400"
             borda="border-l-red-500"
+            barraCor="bg-red-500"
             ativo={situacaoPrazo === 'Atraso'}
             onClick={() => alternarSituacao('Atraso')}
           />
@@ -312,6 +319,7 @@ export function ControleOperacional({
             totalBase={dadosSemSituacao.length}
             cor="text-slate-600 dark:text-slate-400"
             borda="border-l-slate-400"
+            barraCor="bg-slate-400"
             ativo={situacaoPrazo === 'Pendente'}
             onClick={() => alternarSituacao('Pendente')}
           />

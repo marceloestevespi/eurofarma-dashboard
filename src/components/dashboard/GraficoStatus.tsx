@@ -86,9 +86,14 @@ export function GraficoStatus({ dados }: GraficoStatusProps) {
                 verticalAlign="middle"
                 align="right"
                 layout="vertical"
+                formatter={(value) => {
+                  const item = status.find((s) => s.name === value)
+                  return `${value} (${item?.value ?? 0})`
+                }}
                 wrapperStyle={{
                   color: isDark ? '#CBD5E1' : '#334155',
                   fontSize: '11px',
+                  fontWeight: 500,
                 }}
               />
             </PieChart>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ControleOperacional } from '../components/dashboard/ControleOperacional'
 import { ResumoExecutivoPagina, type FiltroResumoPagina } from '../components/dashboard/ResumoExecutivoPagina'
+import { SeletorEtapas } from '../components/dashboard/SeletorEtapas'
 import { mockDesembaracoMetricas } from '../data/mockDesembaracoMetricas'
 import { calcularProcessos, calcularProcessosHistorico } from '../utils/calcularStatus'
 import { useProcessos } from '../contexts/ProcessosContext'
@@ -30,6 +31,7 @@ export function Desembaraco() {
   const baseProcessos = getProcessosDesembaraco()
   const [filtroResumo, setFiltroResumo] = useState<FiltroResumoPagina>('todos')
   const [plantaFiltro, setPlantaFiltro] = useState('')
+  const [etapaSelecionada, setEtapaSelecionada] = useState<number | null>(null)
 
   function handleMudarFiltro(filtro: FiltroResumoPagina, plantaNome?: string) {
     setFiltroResumo(filtro)
@@ -82,10 +84,15 @@ export function Desembaraco() {
       })
   }, [baseProcessos])
 
-  const paineisVisiveis =
+  const paineisPorFiltro =
     filtroResumo === 'em_aberto'
       ? paineis.filter((p) => p.abertos.length > 0)
       : paineis
+
+  const paineisVisiveis =
+    etapaSelecionada !== null
+      ? paineisPorFiltro.filter((p) => p.id === etapaSelecionada)
+      : paineisPorFiltro
 
   const modoExterno =
     filtroResumo === 'concluidos'
@@ -111,6 +118,16 @@ export function Desembaraco() {
         metricas={paineis}
         filtroAtivo={filtroResumo}
         onMudarFiltro={handleMudarFiltro}
+      />
+
+      <SeletorEtapas
+        etapas={paineisPorFiltro.map((p) => ({
+          id: p.id,
+          titulo: p.titulo,
+          qtdAbertos: p.abertos.length,
+        }))}
+        etapaSelecionada={etapaSelecionada}
+        onSelecionar={setEtapaSelecionada}
       />
 
       {paineisVisiveis.map((painel) => (

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ControleOperacional } from '../components/dashboard/ControleOperacional'
 import { ResumoExecutivoPagina, type FiltroResumoPagina } from '../components/dashboard/ResumoExecutivoPagina'
+import { SeletorEtapas } from '../components/dashboard/SeletorEtapas'
 import { mockArmazenagemLeadTimeMetricas } from '../data/mockArmazenagemLeadTimeMetricas'
 import { calcularProcessos, calcularProcessosHistorico, calcularVencimentoArmazenagem } from '../utils/calcularStatus'
 import { useProcessos } from '../contexts/ProcessosContext'
@@ -30,6 +31,7 @@ export function ArmazenagemLeadTime() {
   const baseProcessos = getProcessosArmazenagem()
   const [filtroResumo, setFiltroResumo] = useState<FiltroResumoPagina>('todos')
   const [plantaFiltro, setPlantaFiltro] = useState('')
+  const [etapaSelecionada, setEtapaSelecionada] = useState<number | null>(null)
 
   function handleMudarFiltro(filtro: FiltroResumoPagina, plantaNome?: string) {
     setFiltroResumo(filtro)
@@ -89,6 +91,11 @@ export function ArmazenagemLeadTime() {
       ? 'aberto'
       : null
 
+  const paineisVisiveis =
+    etapaSelecionada !== null
+      ? paineis.filter((p) => p.id === etapaSelecionada)
+      : paineis
+
   return (
     <div className="space-y-6">
       <div className="border-l-4 border-[#07519A] pl-4 dark:border-[#60A5FA]">
@@ -108,7 +115,17 @@ export function ArmazenagemLeadTime() {
         onMudarFiltro={handleMudarFiltro}
       />
 
-      {paineis.map((painel) => (
+      <SeletorEtapas
+        etapas={paineis.map((p) => ({
+          id: p.id,
+          titulo: p.titulo,
+          qtdAbertos: p.abertos.length,
+        }))}
+        etapaSelecionada={etapaSelecionada}
+        onSelecionar={setEtapaSelecionada}
+      />
+
+      {paineisVisiveis.map((painel) => (
         <div key={painel.id} className="space-y-2">
           {painel.titulo === 'VENCIMENTO DE ARMAZENAGEM' && (
             <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-[#07519A] dark:border-[#1E4A7D] dark:bg-[#091F3D] dark:text-blue-200">
