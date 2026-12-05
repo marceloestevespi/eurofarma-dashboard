@@ -35,8 +35,8 @@ export function ControleOperacional({
   situacaoExterna = '',
 }: ControleOperacionalProps) {
   const usuarioAlterouModo = useRef(false)
-  const [modoVisualizacao, setModoVisualizacao] = useState<'aberto' | 'historico'>(() =>
-    modoExterno ?? (dados.length === 0 && (dadosHistorico?.length ?? 0) > 0 ? 'historico' : 'aberto'),
+  const [modoVisualizacao, setModoVisualizacao] = useState<'aberto' | 'historico'>(
+    () => modoExterno ?? 'aberto',
   )
 
   useEffect(() => {
@@ -44,13 +44,9 @@ export function ControleOperacional({
       usuarioAlterouModo.current = false
       setModoVisualizacao(modoExterno)
     } else if (!usuarioAlterouModo.current) {
-      if (dados.length === 0 && (dadosHistorico?.length ?? 0) > 0) {
-        setModoVisualizacao('historico')
-      } else if (dados.length > 0) {
-        setModoVisualizacao('aberto')
-      }
+      setModoVisualizacao('aberto')
     }
-  }, [modoExterno, dados.length, dadosHistorico?.length])
+  }, [modoExterno])
 
   const [busca, setBusca] = useState('')
   const [planta, setPlanta] = useState(plantaExterna)
@@ -159,17 +155,6 @@ export function ControleOperacional({
             <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-[#1E4A7D] dark:bg-[#091F3D]">
               <button
                 type="button"
-                onClick={() => selecionarModo('historico')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  modoVisualizacao === 'historico'
-                    ? 'bg-[#07519A] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                Concluídos ({dadosHistorico.length})
-              </button>
-              <button
-                type="button"
                 onClick={() => selecionarModo('aberto')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                   modoVisualizacao === 'aberto'
@@ -178,9 +163,17 @@ export function ControleOperacional({
                 }`}
               >
                 <span>Em Aberto ({dados.length})</span>
-                {dados.length > 0 && modoVisualizacao !== 'aberto' && (
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => selecionarModo('historico')}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  modoVisualizacao === 'historico'
+                    ? 'bg-[#07519A] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                Histórico ({dadosHistorico.length})
               </button>
             </div>
           )}

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { ControleOperacional } from '../components/dashboard/ControleOperacional'
-import { ResumoExecutivoPagina, type FiltroResumoPagina } from '../components/dashboard/ResumoExecutivoPagina'
 import { SeletorEtapas } from '../components/dashboard/SeletorEtapas'
 import { mockArmazenagemLeadTimeMetricas } from '../data/mockArmazenagemLeadTimeMetricas'
 import { calcularProcessos, calcularProcessosHistorico, calcularVencimentoArmazenagem } from '../utils/calcularStatus'
@@ -29,21 +28,7 @@ const colunasArmazenagemLeadTime: ColunaTabela[] = [
 export function ArmazenagemLeadTime() {
   const { getProcessosArmazenagem } = useProcessos()
   const baseProcessos = getProcessosArmazenagem()
-  const [filtroResumo, setFiltroResumo] = useState<FiltroResumoPagina>('todos')
-  const [plantaFiltro, setPlantaFiltro] = useState('')
-  const [modalFiltro, setModalFiltro] = useState('')
-  const [situacaoFiltro, setSituacaoFiltro] = useState('')
   const [etapaSelecionada, setEtapaSelecionada] = useState<number | null>(null)
-
-  function handleMudarFiltro(
-    filtro: FiltroResumoPagina,
-    valor?: { planta?: string; modal?: string; situacao?: string },
-  ) {
-    setFiltroResumo(filtro)
-    setPlantaFiltro(filtro === 'planta_principal' && valor?.planta ? valor.planta : '')
-    setModalFiltro(filtro === 'modal' && valor?.modal ? valor.modal : '')
-    setSituacaoFiltro(filtro === 'situacao' && valor?.situacao ? valor.situacao : '')
-  }
 
   const paineis = useMemo(() => {
     return mockArmazenagemLeadTimeMetricas.map((metrica) => {
@@ -91,13 +76,6 @@ export function ArmazenagemLeadTime() {
     })
   }, [baseProcessos])
 
-  const modoExterno =
-    filtroResumo === 'concluidos'
-      ? 'historico'
-      : filtroResumo === 'em_aberto'
-      ? 'aberto'
-      : null
-
   const paineisVisiveis =
     etapaSelecionada !== null
       ? paineis.filter((p) => p.id === etapaSelecionada)
@@ -111,16 +89,9 @@ export function ArmazenagemLeadTime() {
         </h1>
 
         <p className="mt-1 text-sm text-slate-500 dark:text-blue-200/80">
-          Acompanhamento dos prazos de armazenagem nos recintos
-          alfandegados e do lead time total dos produtos importados.
+          Farol preventivo de armazenagem nos recintos alfandegados e lead time em aberto.
         </p>
       </div>
-
-      <ResumoExecutivoPagina
-        metricas={paineis}
-        filtroAtivo={filtroResumo}
-        onMudarFiltro={handleMudarFiltro}
-      />
 
       <SeletorEtapas
         etapas={paineis.map((p) => ({
@@ -144,10 +115,6 @@ export function ArmazenagemLeadTime() {
             dados={painel.abertos}
             dadosHistorico={painel.temHistorico ? painel.concluidos : undefined}
             configuracao={painel.configuracao}
-            modoExterno={painel.temHistorico ? modoExterno : null}
-            plantaExterna={plantaFiltro}
-            modalExterno={modalFiltro}
-            situacaoExterna={situacaoFiltro}
           />
         </div>
       ))}
