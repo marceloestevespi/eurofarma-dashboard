@@ -26,12 +26,12 @@ export function Navbar({
   const { isDark, toggleTheme } = useTheme()
 
   const itens = [
-    { nome: 'Home', icone: House },
-    { nome: 'Indicadores', icone: ChartNoAxesCombined },
-    { nome: 'Desembaraço', icone: PackageCheck },
-    { nome: 'Logística e Entregas', icone: Truck },
-    { nome: 'Gestão de Containers', icone: Container },
-    { nome: 'Armazenagem e Lead Time', icone: Warehouse },
+    { nome: 'Home', rotulo: 'Torre de Controle', icone: House },
+    { nome: 'Indicadores', rotulo: '1. Pré-Embarque', icone: ChartNoAxesCombined },
+    { nome: 'Desembaraço', rotulo: '2. Desembaraço', icone: PackageCheck },
+    { nome: 'Logística e Entregas', rotulo: '3. Entregas', icone: Truck },
+    { nome: 'Gestão de Containers', rotulo: '4. Containers', icone: Container },
+    { nome: 'Armazenagem e Lead Time', rotulo: '5. Armazenagem', icone: Warehouse },
   ]
 
   return (
@@ -125,7 +125,7 @@ export function Navbar({
                 }`}
               >
                 <Icon size={14} />
-                {item.nome}
+                {item.rotulo}
               </button>
             )
           })}
