@@ -434,9 +434,9 @@ function Home({ onMudarPagina }: HomeProps) {
 
                       {preview.length > 0 ? (
                         <div className="mt-2.5 space-y-1.5">
-                          {preview.map((proc) => (
+                          {preview.map((proc, idx) => (
                             <button
-                              key={`${etapa.id}-${proc.id}`}
+                              key={`${etapa.id}-${proc.numero_processo}-${idx}`}
                               type="button"
                               onClick={() =>
                                 setProcessoSelecionado({
