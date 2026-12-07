@@ -77,12 +77,16 @@ export const FASES_PIPEFY: DefinicaoFasePipefy[] = [
   },
   {
     nome: 'Gestão Aduaneira',
-    descricao: 'Presença de carga, registro DI, desembaraço, DANFE, liberação e armazenagem.',
+    descricao: 'Presença de carga, controle de DTA, registro DI, desembaraço, DANFE, liberação e armazenagem.',
     icone: ShieldCheck,
     metricas: [
-      ...mockDesembaracoMetricas.filter((m) => [2, 3, 4, 5, 6, 7].includes(m.id)),
+      ...mockDesembaracoMetricas.filter((m) => [2, 12, 13, 3, 4, 5, 6, 7].includes(m.id)),
       ...mockArmazenagemLeadTimeMetricas.filter((m) => [1].includes(m.id)),
     ],
+    filtrarProcessos: (processos, metrica) =>
+      metrica.id === 12 || metrica.id === 13
+        ? processos.filter((p) => p.processo_com_dta === true)
+        : processos,
   },
   {
     nome: 'Trânsito Nacional',

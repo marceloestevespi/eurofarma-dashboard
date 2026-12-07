@@ -67,6 +67,9 @@ const gruposTimeline: EtapaGrupo[] = [
     campos: [
       { chave: 'data_chegada_ata', label: 'Chegada da Carga (ATA)' },
       { chave: 'data_presenca', label: 'Presença de Carga' },
+      { chave: 'data_registro_dta', label: 'Registro da DTA' },
+      { chave: 'data_chegada_eadi', label: 'Chegada no EADI' },
+      { chave: 'data_presenca_eadi', label: 'Presença no EADI' },
       { chave: 'data_registro_di', label: 'Registro DI / DUIMP' },
       { chave: 'data_desembaraco', label: 'Desembaraço Aduaneiro' },
       { chave: 'data_solicitacao_danfe', label: 'Solicitação DANFE' },

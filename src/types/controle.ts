@@ -49,6 +49,11 @@ export type ProcessoImportacao = {
   // Etapas de desembaraço e pós-chegada
   data_chegada_ata?: string | null
   data_presenca?: string | null
+  processo_com_dta?: boolean | null
+  data_registro_dta?: string | null
+  data_chegada_eadi?: string | null
+  data_presenca_eadi?: string | null
+  data_presenca_registro?: string | null
   data_registro_di?: string | null
   data_desembaraco?: string | null
   data_solicitacao_danfe?: string | null

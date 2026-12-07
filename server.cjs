@@ -231,6 +231,14 @@ app.get('/api/processos', async (req, res) => {
 
       FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', DATA_DE_CHEGADA_CARGA) AS data_chegada_ata,
       FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', PRESENCA_CARGA) AS data_presenca,
+      COALESCE(dta.processo_com_dta, FALSE) AS processo_com_dta,
+      FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', dta.registro_da_dta) AS data_registro_dta,
+      FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', dta.chegada_da_carga_no_eadi) AS data_chegada_eadi,
+      FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', dta.presen_a_da_carga_no_eadi) AS data_presenca_eadi,
+      FORMAT_TIMESTAMP(
+        '%Y-%m-%dT%H:%M:%S',
+        IF(COALESCE(dta.processo_com_dta, FALSE), dta.presen_a_da_carga_no_eadi, PRESENCA_CARGA)
+      ) AS data_presenca_registro,
       FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', DATA_REGISTRO_DI) AS data_registro_di,
       FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', DATA_DESEMBARACO) AS data_desembaraco,
       FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', DATA_SOLICITACAO_DANFE) AS data_solicitacao_danfe,
@@ -260,6 +268,18 @@ app.get('/api/processos', async (req, res) => {
       CAST(NULL AS FLOAT64) AS valor_demurrage_usd,
       CAST(NULL AS STRING) AS data_entrada_recinto
     FROM \`${bigqueryDatasetTable}\` AS t
+    LEFT JOIN (
+      SELECT
+        TRIM(refer_ncia_cliente) AS ref_cliente,
+        LOGICAL_OR(UPPER(TRIM(COALESCE(processo_com_dta, ''))) IN ('SIM', 'S', 'TRUE', 'YES')) AS processo_com_dta,
+        MAX(registro_da_dta) AS registro_da_dta,
+        MAX(chegada_da_carga_no_eadi) AS chegada_da_carga_no_eadi,
+        MAX(presen_a_da_carga_no_eadi) AS presen_a_da_carga_no_eadi
+      FROM \`warehouse-pibernat.SPA.EUROFARMA_CARDS\`
+      WHERE NULLIF(TRIM(refer_ncia_cliente), '') IS NOT NULL
+      GROUP BY TRIM(refer_ncia_cliente)
+    ) AS dta
+      ON TRIM(t.REFERENCIA_CLIENTE) = dta.ref_cliente
     QUALIFY
       NULLIF(TRIM(REFERENCIA_PIBERNAT), '') IS NULL
       OR ROW_NUMBER() OVER (
