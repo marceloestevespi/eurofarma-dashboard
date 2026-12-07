@@ -1,10 +1,6 @@
 import {
   House,
-  ChartNoAxesCombined,
-  PackageCheck,
-  Truck,
-  Container,
-  Warehouse,
+  LayoutDashboard,
   Database,
   RefreshCw,
   Sun,
@@ -12,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useProcessos } from '../../contexts/ProcessosContext'
 import { useTheme } from '../../contexts/ThemeContext'
+import { FASES_PIPEFY } from '../../data/pipefyFases'
 
 type NavbarProps = {
   paginaAtiva: string
@@ -26,12 +23,13 @@ export function Navbar({
   const { isDark, toggleTheme } = useTheme()
 
   const itens = [
-    { nome: 'Home', rotulo: 'Torre de Controle', icone: House },
-    { nome: 'Indicadores', rotulo: '1. Pré-Embarque', icone: ChartNoAxesCombined },
-    { nome: 'Desembaraço', rotulo: '2. Desembaraço', icone: PackageCheck },
-    { nome: 'Logística e Entregas', rotulo: '3. Entregas', icone: Truck },
-    { nome: 'Gestão de Containers', rotulo: '4. Containers', icone: Container },
-    { nome: 'Armazenagem e Lead Time', rotulo: '5. Armazenagem', icone: Warehouse },
+    { nome: 'Home', rotulo: 'Capa', icone: House },
+    { nome: 'Resumo', rotulo: 'Resumo', icone: LayoutDashboard },
+    ...FASES_PIPEFY.map((f) => ({
+      nome: f.nome,
+      rotulo: f.nome,
+      icone: f.icone,
+    })),
   ]
 
   return (
