@@ -212,6 +212,9 @@ app.get('/api/processos', async (req, res) => {
         TRIM(refer_ncia_cliente) AS ref_cliente,
         NULLIF(TRIM(refer_ncia_pibernat_1), '') AS ref_pibernat,
         ANY_VALUE(NULLIF(TRIM(current_phase), '')) AS current_phase,
+        ANY_VALUE(NULLIF(TRIM(embarque_easy), '')) AS embarque_easy,
+        ANY_VALUE(NULLIF(TRIM(status_geral_do_processo), '')) AS status_geral_do_processo,
+        ANY_VALUE(NULLIF(TRIM(confirma_o_de_cancelamento_de_processo), '')) AS confirma_cancelamento,
         LOGICAL_OR(UPPER(TRIM(COALESCE(processo_com_dta, ''))) IN ('SIM', 'S', 'TRUE', 'YES')) AS processo_com_dta,
         MAX(registro_da_dta) AS registro_da_dta,
         MAX(chegada_da_carga_no_eadi) AS chegada_da_carga_no_eadi,
@@ -296,13 +299,19 @@ app.get('/api/processos', async (req, res) => {
         FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', t.VENCIMENTO_ARMAZENAGEM) AS data_vencimento_armazenagem,
         t.FREE_TIME_DEMURRAGE AS free_time_demurrage,
         t.REFERENCIA_PIBERNAT AS referencia_pibernat,
+        COALESCE(cards_agg.embarque_easy, '') AS embarque_easy,
         t.RESPONSAVEL_ABERTURA AS responsavel_abertura,
         t.STATUS_EMBARQUE AS status_embarque,
         t.NOME_EXPORTADOR AS nome_exportador,
         t.IMPORTADOR AS importador,
         t.RECINTO_ALFANDEGADO AS recinto_alfandegado,
         t.PARAMETRIZACAO AS parametrizacao,
-        COALESCE(cards_agg.current_phase, '') AS fase_pipefy,
+        COALESCE(
+          IF(UPPER(COALESCE(cards_agg.confirma_cancelamento, '')) = 'SIM', 'Processo cancelado', NULL),
+          IF(REGEXP_CONTAINS(UPPER(COALESCE(cards_agg.status_geral_do_processo, '')), r'CANCELAD'), cards_agg.status_geral_do_processo, NULL),
+          cards_agg.current_phase,
+          ''
+        ) AS fase_pipefy,
         FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%S', cards_agg.faturado_cards) AS data_faturado,
         CAST(NULL AS STRING) AS data_inicio_demurrage,
         CAST(NULL AS FLOAT64) AS valor_demurrage_usd,
@@ -323,7 +332,12 @@ app.get('/api/processos', async (req, res) => {
     UNION ALL
 
     SELECT
-      COALESCE(c.current_phase, 'Pendente') AS status,
+      COALESCE(
+        IF(UPPER(COALESCE(c.confirma_o_de_cancelamento_de_processo, '')) = 'SIM', 'Processo cancelado', NULL),
+        NULLIF(TRIM(c.status_geral_do_processo), ''),
+        NULLIF(TRIM(c.current_phase), ''),
+        'Pendente'
+      ) AS status,
       COALESCE(c.refer_ncia_cliente, '') AS referencia_cliente,
       COALESCE(NULLIF(TRIM(c.refer_ncia_pibernat_1), ''), NULLIF(TRIM(c.refer_ncia_card), ''), NULLIF(TRIM(c.refer_ncia_cliente), ''), 'S/N') AS numero_processo,
       COALESCE(c.respons_vel, 'Não informado') AS responsavel,
@@ -376,6 +390,7 @@ app.get('/api/processos', async (req, res) => {
       CAST(NULL AS STRING) AS data_vencimento_armazenagem,
       CAST(NULL AS FLOAT64) AS free_time_demurrage,
       c.refer_ncia_pibernat_1 AS referencia_pibernat,
+      COALESCE(NULLIF(TRIM(c.embarque_easy), ''), '') AS embarque_easy,
       CAST(NULL AS STRING) AS responsavel_abertura,
       c.status_de_embarque AS status_embarque,
       c.nome_do_exportador AS nome_exportador,

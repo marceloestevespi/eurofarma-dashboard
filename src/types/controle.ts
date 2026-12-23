@@ -5,6 +5,7 @@ export type ProcessoImportacao = {
 
   // Novos campos da base EUROFARMA_PROCESSOS
   referencia_pibernat?: string | null
+  embarque_easy?: string | null
   responsavel_abertura?: string | null
   status_embarque?: string | null
   nome_exportador?: string | null

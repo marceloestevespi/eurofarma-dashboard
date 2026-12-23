@@ -136,8 +136,13 @@ export function ProcessoDetalhesModal({
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-blue-200">
-                Embarque EASY: {processo.referencia_pibernat || processo.numero_processo}
+                Embarque EASY: {processo.embarque_easy || '-'}
               </span>
+              {(processo.referencia_pibernat || processo.numero_processo) && (
+                <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
+                  Pibernat: {processo.referencia_pibernat || processo.numero_processo}
+                </span>
+              )}
               {processo.referencia_cliente && (
                 <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
                   Ref: {processo.referencia_cliente}
